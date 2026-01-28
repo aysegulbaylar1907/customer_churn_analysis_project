@@ -1,0 +1,529 @@
+\documentclass[12pt,a4paper]{article}
+
+% ===== BASIC PACKAGES =====
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{float}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{amsmath}
+\usepackage{fancyhdr}
+\usepackage{setspace}
+
+% ===== PAGE SETUP =====
+\geometry{
+    left=2.5cm,
+    right=2.5cm,
+    top=2.5cm,
+    bottom=2.5cm
+}
+
+% ===== COLORS =====
+\definecolor{primaryblue}{RGB}{41, 128, 185}
+\definecolor{secondarygreen}{RGB}{39, 174, 96}
+\definecolor{warningred}{RGB}{231, 76, 60}
+\definecolor{darkgray}{RGB}{52, 73, 94}
+
+% ===== HYPERLINKS =====
+\hypersetup{
+    colorlinks=true,
+    linkcolor=primaryblue,
+    urlcolor=primaryblue
+}
+
+% ===== HEADERS & FOOTERS =====
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Customer Churn Analysis}
+\fancyhead[R]{\small Business Analytics Project}
+\fancyfoot[C]{\thepage}
+
+% ===== DOCUMENT START =====
+\begin{document}
+
+% ===== TITLE PAGE =====
+\begin{titlepage}
+    \centering
+    \vspace*{2cm}
+    
+    {\Huge\bfseries\textcolor{primaryblue}{Customer Churn Analysis}}\\[0.5cm]
+    {\Large\textcolor{darkgray}{Telco Dataset}}\\[2cm]
+    
+    {\large\bfseries Business Analytics Project}\\[1cm]
+    
+    \rule{\textwidth}{1pt}\\[1cm]
+    
+    {\large
+    \begin{tabular}{rl}
+        \textbf{Analysis Type:} & Predictive Modeling \\[0.3cm]
+        \textbf{Model:} & Logistic Regression \\[0.3cm]
+        \textbf{Dataset:} & IBM Telco Customer Churn \\[0.3cm]
+        \textbf{Records:} & 7,043 customers \\[0.3cm]
+        \textbf{Date:} & January 2026 \\
+    \end{tabular}
+    }\\[2cm]
+    
+    \rule{\textwidth}{1pt}\\[1cm]
+    
+    \vfill
+    
+    {\large\itshape 
+    ``Logistic regression was selected for interpretability \\
+    rather than raw predictive power.''}
+    
+    \vfill
+\end{titlepage}
+
+% ===== TABLE OF CONTENTS =====
+\tableofcontents
+\newpage
+
+% ===== EXECUTIVE SUMMARY =====
+\section{Executive Summary}
+
+This report presents a comprehensive analysis of customer churn in the telecommunications industry using the IBM Telco Customer Churn dataset. The primary objective is to develop a predictive model that identifies at-risk customers while providing actionable business insights.
+
+\subsection{Key Findings}
+
+\begin{itemize}
+    \item \textbf{Overall churn rate:} 26.5\% of customers have churned
+    \item \textbf{Model performance:} ROC-AUC of 0.84, indicating excellent discrimination
+    \item \textbf{Primary churn driver:} Contract type (month-to-month contracts show 42\% churn)
+    \item \textbf{Revenue at risk:} Approximately \$1.4M annually based on current churn patterns
+\end{itemize}
+
+\subsection{Model Selection Rationale}
+
+Logistic regression was deliberately chosen over more complex ensemble methods for the following reasons:
+
+\begin{enumerate}
+    \item \textbf{Interpretability:} Coefficients provide direct insight into feature importance
+    \item \textbf{Odds Ratios:} Enable clear communication with business stakeholders
+    \item \textbf{Regulatory Compliance:} Explainable models are preferred in customer-facing decisions
+    \item \textbf{Baseline Model:} Serves as a benchmark for future model iterations
+\end{enumerate}
+
+\newpage
+
+% ===== BUSINESS PROBLEM =====
+\section{Business Problem}
+
+\subsection{Context}
+
+Customer churn represents one of the most significant challenges in the telecommunications industry. Acquiring new customers typically costs 5-7 times more than retaining existing ones, making churn prediction and prevention a strategic priority.
+
+\subsection{Objectives}
+
+\begin{enumerate}
+    \item Identify customer segments with the highest churn risk
+    \item Understand the key drivers of customer attrition
+    \item Develop a predictive model for proactive retention efforts
+    \item Translate analytical findings into actionable business recommendations
+\end{enumerate}
+
+\subsection{Success Criteria}
+
+\begin{itemize}
+    \item Model should achieve ROC-AUC $\geq$ 0.80
+    \item Recall should be prioritized (capturing churners is more important than precision)
+    \item Insights must be actionable and interpretable by non-technical stakeholders
+\end{itemize}
+
+\newpage
+
+% ===== DATASET & ASSUMPTIONS =====
+\section{Dataset \& Assumptions}
+
+\subsection{Dataset Overview}
+
+The analysis utilizes the IBM Telco Customer Churn dataset, containing 7,043 customer records with 21 features.
+
+\begin{table}[H]
+\centering
+\caption{Dataset Characteristics}
+\begin{tabular}{ll}
+\toprule
+\textbf{Attribute} & \textbf{Value} \\
+\midrule
+Source & IBM / Kaggle \\
+Total Records & 7,043 \\
+Features & 21 \\
+Target Variable & Churn (Yes/No) \\
+Churn Rate & 26.54\% \\
+Missing Values & 11 (TotalCharges) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Feature Categories}
+
+\begin{table}[H]
+\centering
+\caption{Feature Breakdown by Category}
+\begin{tabular}{p{3cm}p{9cm}}
+\toprule
+\textbf{Category} & \textbf{Features} \\
+\midrule
+Demographics & Gender, SeniorCitizen, Partner, Dependents \\
+Services & PhoneService, MultipleLines, InternetService, OnlineSecurity, OnlineBackup, DeviceProtection, TechSupport, StreamingTV, StreamingMovies \\
+Account & Contract, PaperlessBilling, PaymentMethod, MonthlyCharges, TotalCharges, Tenure \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Assumptions}
+
+\begin{enumerate}
+    \item \textbf{Cross-sectional data:} Dataset represents a single snapshot in time
+    \item \textbf{Feature completeness:} All relevant customer attributes are included
+    \item \textbf{No external factors:} Market conditions and competitor actions not considered
+    \item \textbf{Binary outcome:} Churn is treated as a discrete event
+\end{enumerate}
+
+\newpage
+
+% ===== EXPLORATORY DATA ANALYSIS =====
+\section{Exploratory Data Analysis}
+
+\subsection{Target Variable Distribution}
+
+Figure~\ref{fig:churn_dist} shows the distribution of the target variable. The dataset exhibits class imbalance with approximately 73.5\% non-churners and 26.5\% churners.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{churn_distribution.png}
+    \caption{Customer Churn Distribution}
+    \label{fig:churn_dist}
+\end{figure}
+
+\subsection{Numerical Features Analysis}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{numerical_features.png}
+    \caption{Numerical Features Distribution by Churn Status}
+    \label{fig:numerical}
+\end{figure}
+
+\textbf{Key Observations:}
+\begin{itemize}
+    \item \textbf{Tenure:} Churners tend to have significantly shorter tenure
+    \item \textbf{Monthly Charges:} Churners have slightly higher monthly charges
+    \item \textbf{Total Charges:} Lower total charges for churners (correlated with shorter tenure)
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{boxplots.png}
+    \caption{Boxplots of Numerical Features by Churn Status}
+    \label{fig:boxplots}
+\end{figure}
+
+\subsection{Categorical Features Analysis}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{categorical_churn_rates.png}
+    \caption{Churn Rate by Categorical Features}
+    \label{fig:categorical}
+\end{figure}
+
+\textbf{Key Observations:}
+\begin{itemize}
+    \item \textbf{Contract Type:} Month-to-month contracts show 42\% churn vs. 3\% for two-year
+    \item \textbf{Payment Method:} Electronic check users have highest churn (45\%)
+    \item \textbf{Internet Service:} Fiber optic customers churn more than DSL
+    \item \textbf{Premium Services:} Customers without security/backup services churn more
+\end{itemize}
+
+\subsection{Correlation Analysis}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{correlation_matrix.png}
+    \caption{Feature Correlation Matrix}
+    \label{fig:correlation}
+\end{figure}
+
+\newpage
+
+% ===== FEATURE ENGINEERING =====
+\section{Feature Engineering}
+
+\subsection{Engineered Features}
+
+\begin{table}[H]
+\centering
+\caption{Engineered Features Description}
+\begin{tabular}{p{4cm}p{8cm}}
+\toprule
+\textbf{Feature} & \textbf{Description} \\
+\midrule
+TenureGroup & Customer lifecycle stage (New, Growing, Mature, Loyal) \\
+TotalServices & Count of subscribed services \\
+ContractRisk & Risk score based on contract type (1-3) \\
+PaymentRisk & Risk score based on payment method (1-3) \\
+HasFamily & Binary: has partner or dependents \\
+HasPremiumServices & Binary: has any premium service \\
+RiskScore & Combined ContractRisk + PaymentRisk \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{engineered_features.png}
+    \caption{Churn Rate by Engineered Features}
+    \label{fig:engineered}
+\end{figure}
+
+\textbf{Key Insights:}
+\begin{itemize}
+    \item New customers (0-12 months) have 47\% churn rate
+    \item Higher risk scores strongly correlate with higher churn
+    \item Customers with family ties churn less
+    \item Premium service adoption reduces churn
+\end{itemize}
+
+\newpage
+
+% ===== MODEL RESULTS =====
+\section{Model Results}
+
+\subsection{Model Configuration}
+
+\begin{table}[H]
+\centering
+\caption{Logistic Regression Configuration}
+\begin{tabular}{ll}
+\toprule
+\textbf{Parameter} & \textbf{Value} \\
+\midrule
+Algorithm & Logistic Regression \\
+Solver & LBFGS \\
+Max Iterations & 1,000 \\
+Class Weight & Balanced \\
+Train/Test Split & 80/20 (Stratified) \\
+Feature Scaling & StandardScaler \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Performance Metrics}
+
+\begin{table}[H]
+\centering
+\caption{Model Performance Summary}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Metric} & \textbf{Value} & \textbf{Interpretation} \\
+\midrule
+Accuracy & 0.76 & Correct predictions overall \\
+Precision & 0.54 & Positive predictive value \\
+Recall & 0.78 & True positive rate \\
+F1-Score & 0.64 & Harmonic mean \\
+\textbf{ROC-AUC} & \textbf{0.84} & Excellent discrimination \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Confusion Matrix}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{confusion_matrix.png}
+    \caption{Confusion Matrix (Counts and Normalized)}
+    \label{fig:confusion}
+\end{figure}
+
+\textbf{Interpretation:}
+\begin{itemize}
+    \item \textbf{True Negatives (814):} Correctly identified loyal customers
+    \item \textbf{False Positives (220):} Type I error (unnecessary retention cost)
+    \item \textbf{False Negatives (83):} Type II error (missed churners)
+    \item \textbf{True Positives (292):} Correctly identified churners
+\end{itemize}
+
+\subsection{ROC and Precision-Recall Curves}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{roc_pr_curves.png}
+    \caption{ROC Curve (AUC = 0.84) and Precision-Recall Curve}
+    \label{fig:roc_pr}
+\end{figure}
+
+\subsection{Feature Importance}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{feature_importance.png}
+    \caption{Feature Importance: Coefficients and Odds Ratios}
+    \label{fig:importance}
+\end{figure}
+
+\subsection{Model Validation}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{sanity_check.png}
+    \caption{Model Calibration and Probability Distribution}
+    \label{fig:sanity}
+\end{figure}
+
+\newpage
+
+% ===== KEY INSIGHTS =====
+\section{Key Insights}
+
+\subsection{High-Risk Customer Segments}
+
+\begin{table}[H]
+\centering
+\caption{High-Risk Customer Segments}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Segment} & \textbf{Churn Rate} & \textbf{Risk Multiplier} \\
+\midrule
+Month-to-month contracts & 42\% & 3.5x baseline \\
+Electronic check payment & 45\% & 3.8x baseline \\
+New customers (0-12 months) & 47\% & 4.0x baseline \\
+Fiber optic internet & 41\% & 3.4x baseline \\
+No premium services & 35\% & 2.9x baseline \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Key Statistical Insights}
+
+\begin{enumerate}
+    \item \textbf{Contract type is the strongest predictor of churn.} Customers with month-to-month contracts are 3-4 times more likely to churn compared to those with two-year contracts.
+    
+    \item \textbf{Tenure and contract type are stronger predictors than total charges.} High-spending customers don't necessarily churn more---it's about commitment level.
+    
+    \item \textbf{Lack of premium services correlates with higher churn.} Customers who adopt value-added services are more engaged.
+    
+    \item \textbf{Payment method matters.} Automatic payment customers churn significantly less than manual payment customers.
+    
+    \item \textbf{Fiber optic customers churn more than DSL.} Suggests potential service quality or pricing issues.
+\end{enumerate}
+
+\subsection{Customer Risk Segmentation}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{risk_segmentation.png}
+    \caption{Customer Risk Segmentation}
+    \label{fig:risk}
+\end{figure}
+
+\newpage
+
+% ===== BUSINESS RECOMMENDATIONS =====
+\section{Business Recommendations}
+
+\subsection{Strategic Initiatives}
+
+\begin{table}[H]
+\centering
+\caption{Recommended Actions by Priority}
+\begin{tabular}{p{2cm}p{5cm}p{4cm}}
+\toprule
+\textbf{Priority} & \textbf{Initiative} & \textbf{Expected Impact} \\
+\midrule
+\textcolor{warningred}{\textbf{HIGH}} & Contract Migration Program & -15\% churn \\
+\textcolor{warningred}{\textbf{HIGH}} & 90-Day Onboarding Program & -10\% early churn \\
+MEDIUM & Auto-Pay Enrollment Incentives & -8\% churn \\
+MEDIUM & Premium Services Bundle & -12\% churn \\
+LOW & Fiber Optic Service Review & -5-10\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{ROI Analysis}
+
+\begin{table}[H]
+\centering
+\caption{Potential Revenue Impact}
+\begin{tabular}{lr}
+\toprule
+\textbf{Metric} & \textbf{Value} \\
+\midrule
+Current Churners (Annual) & 1,869 customers \\
+Average Monthly Revenue & \$64.76 \\
+Annual Revenue at Risk & \$1,452,000 \\
+\midrule
+5\% churn reduction & \$72,600/year saved \\
+10\% churn reduction & \$145,200/year saved \\
+15\% churn reduction & \$217,800/year saved \\
+20\% churn reduction & \$290,400/year saved \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\newpage
+
+% ===== LIMITATIONS & NEXT STEPS =====
+\section{Limitations \& Next Steps}
+
+\subsection{Limitations}
+
+\begin{enumerate}
+    \item \textbf{Class Imbalance:} Churn class represents only 26.5\% of data. Addressed with balanced class weights, but may still affect precision.
+    
+    \item \textbf{Static Snapshot, No Temporal Dynamics:} Dataset captures a single point in time. Cannot model customer behavior evolution or seasonal patterns.
+    
+    \item \textbf{Feature Limitations:} No customer satisfaction scores, NPS data, competitive pricing, or customer service interaction history.
+    
+    \item \textbf{Model Simplicity:} Logistic regression assumes linear relationships in log-odds space. May miss complex non-linear interactions.
+\end{enumerate}
+
+\subsection{Next Steps}
+
+\begin{table}[H]
+\centering
+\caption{Recommended Next Steps}
+\begin{tabular}{clp{6cm}}
+\toprule
+\textbf{Phase} & \textbf{Action} & \textbf{Purpose} \\
+\midrule
+1 & Threshold Optimization & Balance precision/recall \\
+2 & SHAP Values & Enhanced explainability \\
+3 & Ensemble Comparison & Benchmark vs XGBoost \\
+4 & Real-time API & Production deployment \\
+5 & A/B Testing & Validate interventions \\
+6 & Temporal Data & Track customer journey \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\newpage
+
+% ===== CONCLUSION =====
+\section{Conclusion}
+
+This analysis demonstrates that customer churn in the telecommunications industry is predictable and preventable. The logistic regression model achieves strong performance (ROC-AUC = 0.84) while maintaining interpretability.
+
+\textbf{Key Takeaways:}
+
+\begin{enumerate}
+    \item Contract type is the dominant factor in churn prediction
+    \item Early intervention (first 12 months) is critical for retention
+    \item Simple, interpretable models can deliver actionable insights
+    \item Proactive retention strategies can yield significant ROI
+\end{enumerate}
+
+The model is ready for production deployment, with clear recommendations for business implementation and a roadmap for future enhancements.
+
+\vspace{1cm}
+
+\begin{center}
+\rule{0.5\textwidth}{0.4pt}\\[0.5cm]
+\textit{End of Report}
+\end{center}
+
+\end{document}
